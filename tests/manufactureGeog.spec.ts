@@ -3,6 +3,7 @@ import { GeographyCreationPage } from '../pages/geographyCreationPage';
 import { GeographyMainPage } from '../pages/geographyMainPage';
 import { HomePage } from '../pages/homePage';
 import { testData, generateTestData } from '../utils/testData';
+import {getEligibleManufacturerProfile} from '../utils/profileUtils';
 import {
   ManufacturerGeographyOptions,
   openManufacturerGeography,
@@ -45,7 +46,7 @@ function buildManufacturerOptions(overrides: Partial<ManufacturerGeographyOption
 }
 
 test.describe('Manufacturer geography flow', () => {
-    test('Complete custom flow with fips', async ({ homePage, geographyMainPage, geographyCreationPage, geographyMappingPage, releaseEvaluationPage, geographyNamingPage, finalReviewPage }) => {
+    test('Complete custom flow with fips', async ({request, homePage, geographyMainPage, geographyCreationPage, geographyMappingPage, releaseEvaluationPage, geographyNamingPage, finalReviewPage }) => {
     const options = buildManufacturerOptions({
       flowType: 'custom',
       name: generateTestData.geographyName('ManufacturerSet'),
@@ -53,7 +54,22 @@ test.describe('Manufacturer geography flow', () => {
       creationMethod: 'FIPS Code'
     });
 
-    await openManufacturerGeography(homePage, geographyMainPage, "manufacture def testing");
+    //===============================================
+    // GET DYNAMIC PROFILE
+    //===============================================
+
+      const profile =
+        await getEligibleManufacturerProfile(
+          request,
+          'http://ec2-56-228-14-238.eu-north-1.compute.amazonaws.com:8080'
+        );
+
+
+      console.log(
+        `Using profile: ${profile.clientVisibleName}`
+      );
+
+    await openManufacturerGeography(homePage, geographyMainPage, profile.clientVisibleName);
     const result = await setupManufacturerFlow(geographyCreationPage, options);
     expect(result.actualGeographyType).not.toBe('Unknown');
     expect(result.actualCreationMethod).not.toBe('Unknown');
@@ -93,14 +109,24 @@ test.describe('Manufacturer geography flow', () => {
   //   );
   // });
 
-  test('Complete ccc flow', async ({ homePage, geographyMainPage, geographyCreationPage, geographyMappingPage, releaseEvaluationPage, geographyNamingPage, finalReviewPage }) => {
+  test('Complete ccc flow', async ({request, homePage, geographyMainPage, geographyCreationPage, geographyMappingPage, releaseEvaluationPage, geographyNamingPage, finalReviewPage }) => {
     const options = buildManufacturerOptions({
       flowType: 'ccc',
       name: generateTestData.geographyName('ManufacturerSet'),
       geographyName: generateTestData.geographyName('ManufacturerGeo')
     });
 
-    await openManufacturerGeography(homePage, geographyMainPage, "manufacturer");
+    const profile =
+        await getEligibleManufacturerProfile(
+          request,
+          'http://ec2-56-228-14-238.eu-north-1.compute.amazonaws.com:8080'
+        );
+
+      console.log(
+        `Using profile: ${profile.clientVisibleName}`
+      );
+
+    await openManufacturerGeography(homePage, geographyMainPage, profile.clientVisibleName);
     const result = await setupManufacturerFlow(geographyCreationPage, options);
     expect(result.actualGeographyType).not.toBe('Unknown');
     expect(result.actualCreationMethod).not.toBe('Unknown');
