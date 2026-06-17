@@ -3,7 +3,8 @@ import envConfig, { getCredentials } from '../config/env';
 
 export async function login(page: Page): Promise<void> {
   const { username, password } = getCredentials();
-  const loginUrl = new URL(envConfig.baseURL).toString();
+  const loginUrl = new URL(envConfig.loginUrl).toString();
+  console.log("Current URL:", loginUrl);
   await page.goto(loginUrl);
   await page.waitForLoadState('networkidle');
 
@@ -41,19 +42,22 @@ export async function login(page: Page): Promise<void> {
 
   await submitLocator.click();
 
+  console.log("Complete login");
+
   await page.waitForLoadState('networkidle');
 }
 
-export async function createAuthenticatedStorageState(): Promise<void> {
-  if (!envConfig.authRequired) {
-    return;
-  }
+// export async function createAuthenticatedStorageState(): Promise<void> {
+//   if (!envConfig.authRequired) {
+//     return;
+//   }
 
-  const browser = await chromium.launch();
-  const page = await browser.newPage();
+//   const browser = await chromium.launch();
+//   const page = await browser.newPage();
 
-  await login(page);
-  await page.context().storageState({ path: envConfig.storageState });
+//   await login(page);
+//   await page.context().storageState({ path: envConfig.storageState });
 
-  await browser.close();
-}
+//   await browser.close();
+//   console.log("Browser closed");
+// }

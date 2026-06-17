@@ -5,7 +5,8 @@ import { HomePage } from '../pages/homePage';
 import { testData, generateTestData } from '../utils/testData';
 
 async function openRetailerGeography(homePage: HomePage, geographyMainPage: GeographyMainPage) {
-  await homePage.goto();
+  // await homePage.goto();
+  await homePage.navigateToApplication();
   await homePage.openGeography();
   await geographyMainPage.openProfileSearch();
   await geographyMainPage.searchProfile(testData.search.profiles.retailer);

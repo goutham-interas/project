@@ -1,7 +1,8 @@
-import { Page, Locator } from '@playwright/test';
+import { Page, Locator, expect } from '@playwright/test';
 import envConfig from '../config/env';
+import { BasePage } from './basePage';
 
-export class HomePage {
+export class HomePage extends BasePage {
   readonly page: Page;
   readonly profileMenu: Locator;
   readonly addNewProfileButton: Locator;
@@ -11,6 +12,7 @@ export class HomePage {
   readonly geographyLink: Locator;
 
   constructor(page: Page) {
+    super(page);
     this.page = page;
     this.profileMenu = page.getByRole('link', { name: /profiles/i });
     this.addNewProfileButton = page.getByRole('button', { name: /add new profile/i });
@@ -21,25 +23,27 @@ export class HomePage {
   }
 
   async goto(): Promise<void> {
-    await this.page.goto('/');
+    const targetUrl = envConfig.applicationUrl || '/';
 
-    await this.navigateToApplication();
+    await this.page.goto(targetUrl, { waitUntil: 'domcontentloaded' });
+    console.log('Current URL:', this.page.url());
   }
 
-  async navigateToApplication() {
-    switch (envConfig.name) {
+  async navigateToApplication(): Promise<void> {
+    const menuLeft = this.page.locator('a#menu-left');
+    await expect(menuLeft).toBeVisible({ timeout: 30000 });
+    await menuLeft.click();
 
-      case 'dev':
-        await this.page.locator('#menu-left').click();
-        await this.page.getByText('#menu-Geography-Builder').click();
-        break;
+    const appsButton = this.page.locator("//a[text()='Apps']");
+    await expect(appsButton).toBeVisible({ timeout: 30000 });
+    await appsButton.click();
 
-      case 'qa':
-        await this.page.locator('#menu-left').click();
-        await this.page.getByText('#menu-Geography-Builder(qa)').click();
-        break;
-        break;
-    }
+    const geographyButton = envConfig.name === 'qa'
+      ? this.page.locator('#menu-Geography-Builder(qa)').first()
+      : this.page.locator('#menu-Geography-Builder').first();
+
+    await expect(geographyButton).toBeVisible({ timeout: 30000 });
+    await geographyButton.click();
   }
 
   async title(): Promise<string> {
@@ -47,6 +51,7 @@ export class HomePage {
   }
 
   async openProfiles(): Promise<void> {
+    console.log('Before opening profile menu, current URL:', this.page.url());
     await this.profileMenu.click();
   }
 

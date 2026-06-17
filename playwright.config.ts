@@ -12,10 +12,8 @@ const config: PlaywrightTestConfig = {
   retries: process.env.CI ? 1 : 0,
   workers: process.env.CI ? 2 : 1,
   reporter: [['list'], ['html', { outputFolder: envConfig.reportFolder, open: 'never' }]],
-  globalSetup: './global-setup.ts',
   use: {
-    baseURL: envConfig.baseURL,
-    storageState: envConfig.authRequired ? envConfig.storageState : undefined,
+    baseURL: envConfig.applicationUrl,
     headless: false,
     viewport: { width: 1280, height: 720 },
     actionTimeout: 10_000,
