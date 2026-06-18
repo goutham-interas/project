@@ -1,9 +1,92 @@
 import path from 'node:path';
-import { test, expect } from '../fixtures/appFixtures';
+import { test, expect, BrowserContext, Page } from '@playwright/test';
 import { testData, generateTestData } from '../utils/testData';
+import { login } from '../utils/auth';
+import { HomePage } from '../pages/homePage';
+import { RetailerPage } from '../pages/retailerPage';
+import { ManageProfilesPage } from '../pages/manageProfilesPage';
+import envConfig from '../config/env';
 
 test.describe('Retailer profile creation', () => {
-  test('creates a retailer profile with valid data', async ({ homePage, retailerPage, manageProfilesPage}) => {
+
+  test.setTimeout(120000); // Set timeout to 2 minutes for this suite
+  let context: BrowserContext;
+
+  let sourcePage: Page;
+  let page: Page;
+  
+  let homePage : HomePage;
+  let retailerPage: RetailerPage;
+  let manageProfilesPage: ManageProfilesPage;  
+
+  test.beforeAll( async ({ browser }) => {
+
+    console.log('=============== RETAILER SUITE STARTING ===============');
+    context = await browser.newContext();
+
+    sourcePage = await context.newPage();
+
+    await login(sourcePage);
+
+    if(envConfig.name === 'dev') {
+      
+      const loader = sourcePage.locator('#loader');
+      try {
+        await loader.waitFor({ state: 'hidden', timeout: 60000 });
+      }catch{
+        console.log('Loader did not disappear within 60 seconds, proceeding with tests');
+      }
+
+      const menuButton = sourcePage.locator('#menu #menu-left');
+      await expect(menuButton).toBeVisible({ timeout: 30000 });
+
+      await menuButton.click();
+
+       await sourcePage.getByRole('link').nth(1).click();
+
+      await sourcePage.getByText('Geography Builder', {exact: true}).click();
+
+    }
+  });
+
+  test.afterAll( async () => {
+    await context.close();
+    console.log('=============== RETAILER SUITE COMPLETED ===============');
+  });
+
+  test.beforeEach(async () => {
+
+    page = await context.newPage();
+    
+    await page.goto(sourcePage.url(), { waitUntil: 'domcontentloaded' });
+    console.log('before Each - Current URL:', page.url());
+
+
+    const loader = page.locator('#loader');
+      try {
+        await loader.waitFor({ state: 'hidden', timeout: 60000 });
+      }catch{
+        console.log('Loader did not disappear within 60 seconds, proceeding with tests');
+      }
+
+      const menuButton = page.locator('#menu #menu-left');
+      await expect(menuButton).toBeVisible({ timeout: 30000 });
+
+      await menuButton.click();
+
+       await page.getByRole('link').nth(1).click();
+
+      await page.locator('#menu-Geography-Builder').click();
+
+
+      homePage = new HomePage(page);
+      retailerPage = new RetailerPage(page);
+      manageProfilesPage = new ManageProfilesPage(page);   
+      console.log('Current URL:', page.url());
+      
+  });
+
+  test('creates a retailer profile with valid data', async () => {
 
     const clientVisibleName = generateTestData.clientVisibleName('Retailer');
     // await homePage.goto();
@@ -32,7 +115,7 @@ test.describe('Retailer profile creation', () => {
     // await expect(page).toHaveURL(/\/profile\/list$/);
   });
 
-  test('shows retailer validation messages when mandatory fields are missing', async ({ homePage, retailerPage }) => {
+  test('shows retailer validation messages when mandatory fields are missing', async () => {
     //await homePage.goto();
     await homePage.openRetailer();
     await retailerPage.saveProfile();
@@ -41,7 +124,7 @@ test.describe('Retailer profile creation', () => {
     expect(await retailerPage.errorBannerField()).toContain(testData.errors.banner.required);
   });
 
-  test('verifies default retailer selections', async ({ homePage, retailerPage }) => {
+  test('verifies default retailer selections', async () => {
     //await homePage.goto();
     await homePage.openRetailer();
     expect(await retailerPage.isFreshlookYesSelected()).toBe(false);
